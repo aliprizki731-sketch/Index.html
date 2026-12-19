@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADMIN PANEL - ALIF PLAY</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f172a;color:#e2e8f0;min-height:100vh;padding:16px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:24px;margin-bottom:4px;color:#38bdf8}
+.sub{color:#94a3b8;font-size:13px;margin-bottom:16px}
+.loginBox{background:#1e293b;border-radius:16px;padding:20px;max-width:400px;margin:40px auto;border:1px solid #334155}
+.loginBox h2{font-size:18px;margin-bottom:12px}
+input,textarea{width:100%;padding:12px;border:2px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin-bottom:10px;outline:none;font-size:14px}
+input:focus,textarea:focus{border-color:#38bdf8}
+button{padding:12px 16px;border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:14px;transition:.15s}
+button:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(90deg,#0ea5e9,#2563eb);color:#fff;width:100%}
+.btn-green{background:#16a34a;color:#fff}
+.btn-red{background:#dc2626;color:#fff}
+.btn-gray{background:#334155;color:#e2e8f0}
+.btn-gold{background:linear-gradient(90deg,#f59e0b,#d97706);color:#000}
+.btn-purple{background:linear-gradient(90deg,#7c3aed,#6d28d9);color:#fff}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:10px 18px;border-radius:10px;background:#1e293b;color:#94a3b8;cursor:pointer;font-weight:700;font-size:13px;border:1px solid #334155}
+.tab.active{background:#0ea5e9;color:#fff;border-color:#0ea5e9}
+.panel{background:#1e293b;border-radius:16px;padding:16px;border:1px solid #334155;margin-bottom:16px}
+.panel h3{font-size:16px;margin-bottom:12px;color:#38bdf8}
+.statGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.statCard{background:#0f172a;border-radius:12px;padding:14px;border:1px solid #334155}
+.statCard .num{font-size:26px;font-weight:900;color:#38bdf8}
+.statCard .lbl{font-size:11px;color:#94a3b8;margin-top:2px}
+.playerRow{display:flex;align-items:center;gap:12px;padding:12px;background:#0f172a;border-radius:12px;margin-bottom:8px;border:1px solid #334155;flex-wrap:wrap}
+.playerRow.online{border-color:#16a34a}
+.playerRow.banned{border-color:#dc2626;background:#1a0a0a}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0ea5e9,#2563eb);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;flex-shrink:0}
+.pInfo{flex:1;min-width:140px}
+.pInfo b{font-size:14px}
+.pInfo small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
+.badge-ban{display:inline-block;background:#dc2626;color:#fff;font-size:10px;padding:2px 8px;border-radius:99px;font-weight:900;margin-left:4px}
+.giftBox{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.giftBox input{width:70px;margin:0;padding:8px;font-size:12px}
+.giftBox button{padding:8px 10px;font-size:12px}
+.logRow{padding:10px 12px;background:#0f172a;border-radius:10px;margin-bottom:6px;font-size:12px;display:flex;justify-content:space-between;gap:10px;border-left:3px solid #0ea5e9}
+.logRow .time{color:#64748b;font-size:11px;white-space:nowrap}
+.logRow.buy{border-left-color:#f59e0b}
+.logRow.gift{border-left-color:#16a34a}
+.logRow.login{border-left-color:#8b5cf6}
+.logRow.redeem{border-left-color:#ec4899}
+.logRow.ban{border-left-color:#dc2626}
+.logRow.unban{border-left-color:#22c55e}
+.logRow.broadcast{border-left-color:#06b6d4}
+.hidden{display:none!important}
+.toast{position:fixed;top:16px;right:16px;background:#16a34a;color:#fff;padding:12px 20px;border-radius:10px;font-weight:700;z-index:999}
+.filterRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filterBtn{padding:6px 12px;border-radius:99px;background:#0f172a;color:#94a3b8;border:1px solid #334155;font-size:12px;font-weight:700;cursor:pointer}
+.filterBtn.active{background:#0ea5e9;color:#fff;border-color:#0ea5e9}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛡️ ADMIN PANEL - ALIF PLAY</h1>
+  <p class="sub">Pantau player, online, pembelian, gift koin, ban, broadcast, dan lainnya.</p>
+
+  <div class="loginBox" id="adminLogin">
+    <h2>🔐 Login Admin</h2>
+    <input id="adminPass" type="password" placeholder="Masukkan password admin">
+    <button class="btn-primary" onclick="adminLogin()">MASUK</button>
+  </div>
+
+  <div id="dashboard" class="hidden">
+    <div class="tabs">
+      <div class="tab active" data-tab="overview" onclick="switchTab('overview')">📊 Overview</div>
+      <div class="tab" data-tab="players" onclick="switchTab('players')">👥 Players</div>
+      <div class="tab" data-tab="online" onclick="switchTab('online')">🟢 Online</div>
+      <div class="tab" data-tab="logs" onclick="switchTab('logs')">📜 Log</div>
+      <div class="tab" data-tab="gift" onclick="switchTab('gift')">🎁 Gift</div>
+      <div class="tab" data-tab="broadcast" onclick="switchTab('broadcast')">📢 Broadcast</div>
+    </div>
+
+    <div id="tab-overview">
+      <div class="statGrid" id="statGrid"></div>
+      <div class="panel"><h3>🔥 Top 10 Skor</h3><div id="topScore"></div></div>
+    </div>
+
+    <div id="tab-players" class="hidden">
+      <div class="panel">
+        <h3>👥 Semua Player Terdaftar</h3>
+        <div id="playersList"></div>
+      </div>
+    </div>
+
+    <div id="tab-online" class="hidden">
+      <div class="panel"><h3>🟢 Player Online</h3><div id="onlineList"></div></div>
+    </div>
+
+    <div id="tab-logs" class="hidden">
+      <div class="panel">
+        <h3>📜 Log Aktivitas</h3>
+        <div class="filterRow" id="logFilterRow">
+          <div class="filterBtn active" data-filter="all" onclick="setLogFilter('all')">Semua</div>
+          <div class="filterBtn" data-filter="buy" onclick="setLogFilter('buy')">🛒 Beli</div>
+          <div class="filterBtn" data-filter="gift" onclick="setLogFilter('gift')">🎁 Gift</div>
+          <div class="filterBtn" data-filter="login" onclick="setLogFilter('login')">🔑 Login</div>
+          <div class="filterBtn" data-filter="redeem" onclick="setLogFilter('redeem')">🎟️ Redeem</div>
+          <div class="filterBtn" data-filter="ban" onclick="setLogFilter('ban')">🚫 Ban</div>
+          <div class="filterBtn" data-filter="broadcast" onclick="setLogFilter('broadcast')">📢 Broadcast</div>
+        </div>
+        <button class="btn-red" onclick="clearLogs()" style="margin-bottom:10px;padding:8px 14px;font-size:12px">🗑️ Bersihkan Log Lama</button>
+        <div id="logsList"></div>
+      </div>
+    </div>
+
+    <div id="tab-gift" class="hidden">
+      <div class="panel">
+        <h3>🎁 Kirim Gift Koin</h3>
+        <input id="giftTarget" placeholder="Nama player">
+        <input id="giftAmount" type="number" placeholder="Jumlah koin" min="1">
+        <input id="giftNote" placeholder="Catatan (opsional)">
+        <button class="btn-gold" onclick="sendGift()" style="width:100%">🎁 KIRIM GIFT</button>
+        <div id="giftResult" style="margin-top:12px"></div>
+      </div>
+      <div class="panel"><h3>📋 Riwayat Gift</h3><div id="giftHistory"></div></div>
+    </div>
+
+    <div id="tab-broadcast" class="hidden">
+      <div class="panel">
+        <h3>📢 Broadcast Pesan ke Semua Player</h3>
+        <textarea id="broadcastMsg" placeholder="Tulis pesan broadcast..."></textarea>
+        <button class="btn-purple" onclick="sendBroadcast()" style="width:100%">📢 KIRIM BROADCAST</button>
+        <div id="broadcastResult" style="margin-top:12px"></div>
+      </div>
+      <div class="panel"><h3>📋 Riwayat Broadcast</h3><div id="broadcastHistory"></div></div>
+    </div>
+
+    <button class="btn-red" onclick="adminLogout()" style="margin-top:8px">🚪 LOGOUT ADMIN</button>
+  </div>
+</div>
+
+<script>
+var firebaseConfig={apiKey:"AIzaSyDafbvqfnVHDyVauppXJP_IkKmvu1jRGcI",authDomain:"alif-play2.firebaseapp.com",databaseURL:"https://alif-play2-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"alif-play2",storageBucket:"alif-play2.firebasestorage.app",messagingSenderId:"462701287104",appId:"1:462701287104:web:35bfd9bb225fb9ac2abf25",measurementId:"G-QH7JZFP06R"};
+firebase.initializeApp(firebaseConfig);
+var db=firebase.database();
+var ADMIN_PASS='adminserver123';
+var adminLogged=sessionStorage.getItem('alif_admin_logged')==='1';
+
+function adminLogin(){
+  var p=document.getElementById('adminPass').value;
+  if(p===ADMIN_PASS){
+    adminLogged=true;sessionStorage.setItem('alif_admin_logged','1');
+    document.getElementById('adminLogin').classList.add('hidden');
+    document.getElementById('dashboard').classList.remove('hidden');
+    initAdmin();
+  }else alert('❌ Password salah!');
+}
+function adminLogout(){
+  adminLogged=false;sessionStorage.removeItem('alif_admin_logged');
+  document.getElementById('dashboard').classList.add('hidden');
+  document.getElementById('adminLogin').classList.remove('hidden');
+  document.getElementById('adminPass').value='';
+}
+var adminInit=false;
+function initAdmin(){
+  if(adminInit)return;adminInit=true;
+  loadOverview();loadPlayers();loadOnline();loadLogs();loadGiftHistory();loadBroadcastHistory();
+  db.ref('users').on('value',function(){loadOverview();loadPlayers();});
+  db.ref('online').on('value',loadOnline);
+  db.ref('logs').limitToLast(200).on('value',loadLogs);
+  db.ref('gifts').limitToLast(50).on('value',loadGiftHistory);
+  db.ref('broadcasts').limitToLast(20).on('value',loadBroadcastHistory);
+  db.ref('leaderboard').on('value',loadOverview);
+}
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.tab===name);});
+  ['overview','players','online','logs','gift','broadcast'].forEach(function(t){
+    var el=document.getElementById('tab-'+t);if(el)el.classList.toggle('hidden',t!==name);
+  });
+}
+function toast(msg){var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove();},2500);}
+
+// ===== OVERVIEW =====
+function loadOverview(){
+  db.ref('users').once('value',function(snap){
+    var users=snap.val()||{},names=Object.keys(users),totalCoins=0,totalBest=0,banned=0;
+    names.forEach(function(n){totalCoins+=(users[n].coins||0);totalBest+=(users[n].best||0);if(users[n].banned)banned++;});
+    var html='<div class="statCard"><div class="num">'+names.length+'</div><div class="lbl">Total Player</div></div>';
+    html+='<div class="statCard"><div class="num">'+totalCoins+'</div><div class="lbl">Total Koin</div></div>';
+    html+='<div class="statCard"><div class="num">'+totalBest+'</div><div class="lbl">Total Skor</div></div>';
+    html+='<div class="statCard"><div class="num" id="onlineCount">-</div><div class="lbl">Online</div></div>';
+    html+='<div class="statCard"><div class="num" style="color:#dc2626">'+banned+'</div><div class="lbl">Dibanned</div></div>';
+    document.getElementById('statGrid').innerHTML=html;
+  });
+  db.ref('leaderboard').orderByChild('score').limitToLast(10).once('value',function(snap){
+    var data=snap.val()||{},list=Object.keys(data).map(function(k){return data[k];}).sort(function(a,b){return b.score-a.score;}),html='';
+    list.forEach(function(p,i){html+='<div class="logRow"><span><b>'+['🥇','🥈','🥉','4.','5.','6.','7.','8.','9.','10.'][i]+' '+p.name+'</b></span><b style="color:#38bdf8">'+p.score+'</b></div>';});
+    document.getElementById('topScore').innerHTML=html||'<p style="color:#64748b">Belum ada data</p>';
+  });
+}
+
+// ===== PLAYERS + BAN =====
+var allUsers={};
+function loadPlayers(){db.ref('users').once('value',function(snap){allUsers=snap.val()||{};renderPlayers();});}
+function renderPlayers(){
+  var html='';
+  Object.keys(allUsers).sort().forEach(function(n){
+    var u=allUsers[n],isBanned=u.banned===true;
+    var banBadge=isBanned?'<span class="badge-ban">🚫 BANNED</span>':'';
+    var banInfo=isBanned?'<small style="color:#fca5a5">Alasan: '+(u.banReason||'-')+'</small>':'';
+    var banBtn=isBanned?'<button class="btn-green" onclick="unbanPlayer(\''+n+'\')">✅ Unban</button>':'<button class="btn-red" onclick="openBanModal(\''+n+'\')">🚫 Ban</button>';
+    html+='<div class="playerRow '+(isBanned?'banned':'')+'">'+
+      '<div class="avatar">'+n.charAt(0).toUpperCase()+'</div>'+
+      '<div class="pInfo"><b>'+n+banBadge+'</b><small>🪙 '+(u.coins||0)+' | 🏆 '+(u.best||0)+' | Skin: '+(u.skin||'kuning')+'</small>'+banInfo+'</div>'+
+      '<div class="giftBox">'+
+        '<input type="number" placeholder="Koin" min="1" id="gift_'+n+'">'+
+        '<button class="btn-gold" onclick="quickGift(\''+n+'\')">🎁 Gift</button>'+
+        banBtn+
+        '<button class="btn-gray" onclick="resetPlayer(\''+n+'\')">🗑️ Reset</button>'+
+      '</div></div>';
+  });
+  document.getElementById('playersList').innerHTML=html||'<p style="color:#64748b">Belum ada player terdaftar.</p>';
+}
+function quickGift(name){var inp=document.getElementById('gift_'+name),amt=parseInt(inp.value)||0;if(amt<=0){alert('Masukkan jumlah koin!');return;}doGift(name,amt,'Quick gift dari admin');inp.value='';}
+function resetPlayer(name){if(!confirm('Reset data player '+name+'?'))return;db.ref('users/'+name).update({coins:0,best:0,skin:'kuning',ownedSkins:['kuning'],powers:{shield:0,magnet:0,double:0,slow:0,revive:1}});db.ref('leaderboard/'+name).update({score:0,coins:0});logActivity('admin_reset',name,'Reset data player');toast('✅ Player '+name+' direset');}
+
+// ===== BAN SYSTEM =====
+function openBanModal(name){
+  var reason=prompt('🚫 BAN PLAYER: '+name+'\n\nMasukkan alasan ban:\n(contoh: menggunakan cheat, spam chat, dll)');
+  if(reason===null)return;
+  reason=reason.trim();
+  if(!reason){alert('Alasan ban wajib diisi!');return;}
+  doBan(name,reason);
+}
+function doBan(name,reason){
+  db.ref('users/'+name).once('value',function(snap){
+    var data=snap.val();
+    if(!data){toast('❌ Player '+name+' tidak ditemukan!');return;}
+    db.ref('users/'+name).update({banned:true,banReason:reason,banTime:Date.now()});
+    logActivity('ban',name,'DIBAN: '+reason);
+    db.ref('notifications/'+name).push({type:'ban',reason:reason,time:Date.now(),read:false});
+    toast('🚫 Player '+name+' dibanned!');
+    loadPlayers();
+  });
+}
+function unbanPlayer(name){
+  if(!confirm('Unban player '+name+'?'))return;
+  db.ref('users/'+name).update({banned:false,banReason:null,banTime:null});
+  logActivity('unban',name,'Di-unban oleh admin');
+  db.ref('notifications/'+name).push({type:'unban',time:Date.now(),read:false});
+  toast('✅ Player '+name+' di-unban!');
+  loadPlayers();
+}
+
+// ===== ONLINE =====
+function loadOnline(){
+  db.ref('online').once('value',function(snap){
+    var data=snap.val()||{},now=Date.now(),active=[];
+    Object.keys(data).forEach(function(k){var p=data[k];if(p&&typeof p.time==='number'&&(now-p.time)<120000)active.push(p);});
+    active.sort(function(a,b){return a.name.localeCompare(b.name);});
+    var oc=document.getElementById('onlineCount');if(oc)oc.textContent=active.length;
+    var html='';active.forEach(function(p){html+='<div class="playerRow online"><div class="avatar">'+p.name.charAt(0).toUpperCase()+'</div><div class="pInfo"><b>'+p.name+'</b><small>Online sejak '+new Date(p.time).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'</small></div></div>';});
+    document.getElementById('onlineList').innerHTML=html||'<p style="color:#64748b">Tidak ada player online</p>';
+  });
+}
+
+// ===== LOGS + FILTER =====
+var currentLogFilter='all';
+function setLogFilter(f){
+  currentLogFilter=f;
+  document.querySelectorAll('#logFilterRow .filterBtn').forEach(function(b){b.classList.toggle('active',b.dataset.filter===f);});
+  loadLogs();
+}
+function logActivity(type,player,detail){db.ref('logs').push({type:type,player:player,detail:detail,time:Date.now()});}
+function loadLogs(){
+  db.ref('logs').limitToLast(200).once('value',function(snap){
+    var data=snap.val()||{},list=Object.keys(data).map(function(k){return data[k];}).sort(function(a,b){return b.time-a.time;});
+    if(currentLogFilter!=='all')list=list.filter(function(l){return l.type===currentLogFilter;});
+    var html='';
+    list.forEach(function(l){
+      var cls=l.type==='buy'?'buy':l.type==='gift'?'gift':l.type==='login'?'login':l.type==='redeem'?'redeem':l.type==='ban'?'ban':l.type==='unban'?'unban':l.type==='broadcast'?'broadcast':'';
+      html+='<div class="logRow '+cls+'"><span><b>'+l.player+'</b> — '+l.detail+'</span><span class="time">'+new Date(l.time).toLocaleString('id-ID')+'</span></div>';
+    });
+    document.getElementById('logsList').innerHTML=html||'<p style="color:#64748b">Belum ada log</p>';
+  });
+}
+function clearLogs(){
+  if(!confirm('Hapus SEMUA log aktivitas? Tidak bisa dikembalikan!'))return;
+  db.ref('logs').remove().then(function(){toast('🗑️ Log berhasil dibersihkan');loadLogs();});
+}
+
+// ===== GIFT =====
+function sendGift(){
+  var target=document.getElementById('giftTarget').value.trim().toLowerCase(),amt=parseInt(document.getElementById('giftAmount').value)||0,note=document.getElementById('giftNote').value.trim()||'Gift dari admin';
+  if(!target){alert('Masukkan nama player!');return;}
+  if(amt<=0){alert('Masukkan jumlah koin!');return;}
+  doGift(target,amt,note);
+  document.getElementById('giftTarget').value='';document.getElementById('giftAmount').value='';document.getElementById('giftNote').value='';
+}
+function doGift(name,amt,note){
+  db.ref('users/'+name).once('value',function(snap){
+    var data=snap.val();
+    if(!data){toast('❌ Player '+name+' tidak ditemukan!');document.getElementById('giftResult').innerHTML='<div style="background:#7f1d1d;padding:12px;border-radius:10px;color:#fca5a5">❌ Player <b>'+name+'</b> tidak ditemukan!</div>';return;}
+    var newCoins=(data.coins||0)+amt;
+    db.ref('users/'+name).update({coins:newCoins});
+    db.ref('leaderboard/'+name).update({coins:newCoins});
+    db.ref('gifts').push({to:name,amount:amt,note:note,time:Date.now()});
+    logActivity('gift',name,'Dapat '+amt+' koin ('+note+')');
+    db.ref('notifications/'+name).push({type:'gift',amount:amt,note:note,time:Date.now(),read:false});
+    toast('✅ '+amt+' koin terkirim ke '+name+'!');
+    document.getElementById('giftResult').innerHTML='<div style="background:#14532d;padding:12px;border-radius:10px;color:#86efac">✅ Berhasil kirim <b>'+amt+' koin</b> ke <b>'+name+'</b>. Total koin: <b>'+newCoins+'</b></div>';
+  });
+}
+function loadGiftHistory(){
+  db.ref('gifts').limitToLast(50).once('value',function(snap){
+    var data=snap.val()||{},list=Object.keys(data).map(function(k){return data[k];}).sort(function(a,b){return b.time-a.time;}),html='';
+    list.forEach(function(g){html+='<div class="logRow gift"><span><b>'+g.to+'</b> — +'+g.amount+' koin <small style="color:#94a3b8">('+g.note+')</small></span><span class="time">'+new Date(g.time).toLocaleString('id-ID')+'</span></div>';});
+    document.getElementById('giftHistory').innerHTML=html||'<p style="color:#64748b">Belum ada gift</p>';
+  });
+}
+
+// ===== BROADCAST =====
+function sendBroadcast(){
+  var msg=document.getElementById('broadcastMsg').value.trim();
+  if(!msg){alert('Tulis pesan broadcast dulu!');return;}
+  db.ref('broadcasts').push({message:msg,time:Date.now()});
+  logActivity('broadcast','ADMIN','Broadcast: '+msg);
+  db.ref('notifications/_all').push({type:'broadcast',message:msg,time:Date.now()});
+  document.getElementById('broadcastMsg').value='';
+  document.getElementById('broadcastResult').innerHTML='<div style="background:#14532d;padding:12px;border-radius:10px;color:#86efac">✅ Broadcast terkirim ke semua player!</div>';
+  toast('📢 Broadcast terkirim!');
+}
+function loadBroadcastHistory(){
+  db.ref('broadcasts').limitToLast(20).once('value',function(snap){
+    var data=snap.val()||{},list=Object.keys(data).map(function(k){return data[k];}).sort(function(a,b){return b.time-a.time;}),html='';
+    list.forEach(function(b){html+='<div class="logRow broadcast"><span><b>📢</b> '+b.message+'</span><span class="time">'+new Date(b.time).toLocaleString('id-ID')+'</span></div>';});
+    document.getElementById('broadcastHistory').innerHTML=html||'<p style="color:#64748b">Belum ada broadcast</p>';
+  });
+}
+
+if(adminLogged){document.getElementById('adminLogin').classList.add('hidden');document.getElementById('dashboard').classList.remove('hidden');initAdmin();}
+</script>
+</body>
+</html>
