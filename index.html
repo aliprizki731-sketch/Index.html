@@ -59,12 +59,57 @@ button:active{transform:scale(.97)}
 .filterRow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .filterBtn{padding:6px 12px;border-radius:99px;background:#0f172a;color:#94a3b8;border:1px solid #334155;font-size:12px;font-weight:700;cursor:pointer}
 .filterBtn.active{background:#0ea5e9;color:#fff;border-color:#0ea5e9}
+
+/* ===== ALIF PLAY ADMIN UI UPDATE ===== */
+:root{color-scheme:dark}
+body{background:radial-gradient(ellipse at 15% 0%,#12345a 0%,#0b1224 42%,#080d19 100%);padding:clamp(12px,2.5vw,28px)}
+.wrap{max-width:1180px}
+h1{font-size:clamp(21px,3vw,30px);letter-spacing:.2px}
+.sub{line-height:1.55;margin-bottom:20px}
+#dashboard{animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.panel,.loginBox{background:linear-gradient(145deg,rgba(30,41,59,.96),rgba(15,23,42,.98));border:1px solid #334b69;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.loginBox{box-shadow:0 18px 50px rgba(0,0,0,.3)}
+input,textarea{transition:border-color .18s,box-shadow .18s}
+input:focus,textarea:focus{box-shadow:0 0 0 3px rgba(56,189,248,.12)}
+button{transition:filter .15s,transform .15s,box-shadow .15s}
+button:hover{filter:brightness(1.09);box-shadow:0 5px 16px rgba(0,0,0,.18)}
+.tabs{position:sticky;top:8px;z-index:20;padding:8px;background:rgba(8,13,25,.88);backdrop-filter:blur(12px);border:1px solid #263b55;border-radius:14px}
+.tab{white-space:nowrap;transition:.15s}
+.tab.active{box-shadow:0 5px 16px rgba(14,165,233,.22)}
+.statCard{background:linear-gradient(145deg,#101d32,#0b1425);border-color:#2c4563;min-height:88px}
+.statCard .num{font-size:clamp(22px,4vw,30px);overflow-wrap:anywhere}
+.playerRow{border-color:#263d5b;transition:border-color .15s,transform .15s}
+.playerRow:hover{border-color:#38bdf8;transform:translateY(-1px)}
+.playerRow.online{border-color:#16834a}
+.playerRow.banned{border-color:#a52c39}
+.avatar{background:linear-gradient(135deg,#0ea5e9,#4f46e5);box-shadow:0 4px 12px rgba(14,165,233,.18)}
+.logRow{align-items:flex-start;line-height:1.45;overflow-wrap:anywhere}
+.logRow .time{flex-shrink:0}
+.emptyState{padding:18px;text-align:center;color:#94a3b8;background:#0f172a;border:1px dashed #334155;border-radius:12px}
+.sectionTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.sectionTools input{flex:1;min-width:180px;margin:0}
+.muted{color:#94a3b8;font-size:12px}
+@media(max-width:600px){
+ body{padding:10px}
+ .tabs{top:4px;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding:6px}
+ .tab{padding:9px 12px;font-size:12px}
+ .panel{padding:12px}
+ .playerRow{gap:8px}
+ .pInfo{min-width:calc(100% - 60px)}
+ .giftBox{width:100%;padding-left:48px}
+ .giftBox input{flex:1;min-width:65px}
+ .giftBox button{flex:1}
+ .logRow{flex-direction:column;gap:3px}
+ .logRow .time{white-space:normal}
+}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🛡️ ADMIN PANEL - ALIF PLAY</h1>
-  <p class="sub">Pantau player, online, pembelian, gift koin, ban, broadcast, dan lainnya.</p>
+  <p class="sub">Pusat kontrol komunitas game · Pantau pemain, kelola hadiah, moderasi, dan pengumuman.</p>
 
   <div class="loginBox" id="adminLogin">
     <h2>🔐 Login Admin</h2>
@@ -83,13 +128,24 @@ button:active{transform:scale(.97)}
     </div>
 
     <div id="tab-overview">
+      <div class="sectionTools" style="justify-content:space-between">
+        <span class="muted">Ringkasan aktivitas ALIF PLAY</span>
+        <button class="btn-gray" onclick="refreshDashboard()">↻ Perbarui data</button>
+      </div>
       <div class="statGrid" id="statGrid"></div>
+      <div class="panel"><h3>📈 Aktivitas 7 Hari Terakhir</h3><div id="activityChart" class="statGrid"></div><p class="muted">Grafik dihitung dari catatan aktivitas yang tersimpan di database.</p></div>
       <div class="panel"><h3>🔥 Top 10 Skor</h3><div id="topScore"></div></div>
+      <div class="panel"><h3>⚙️ Pengaturan Game</h3><p class="muted" style="margin-bottom:10px">Status maintenance disimpan di settings/maintenance. Game harus membaca pengaturan ini agar pemain benar-benar melihat mode maintenance.</p><div class="sectionTools"><b id="maintenanceStatus">Memuat status...</b><button class="btn-red" onclick="toggleMaintenance()">Ubah status maintenance</button></div></div>
     </div>
 
     <div id="tab-players" class="hidden">
       <div class="panel">
         <h3>👥 Semua Player Terdaftar</h3>
+        <div class="sectionTools">
+          <input id="playerSearch" type="search" placeholder="Cari nama pemain..." oninput="renderPlayers()">
+          <button class="btn-gray" onclick="loadPlayers()">↻ Refresh</button>
+        </div>
+        <p class="muted" id="playerCount" style="margin:0 0 10px"></p>
         <div id="playersList"></div>
       </div>
     </div>
@@ -123,6 +179,14 @@ button:active{transform:scale(.97)}
         <input id="giftNote" placeholder="Catatan (opsional)">
         <button class="btn-gold" onclick="sendGift()" style="width:100%">🎁 KIRIM GIFT</button>
         <div id="giftResult" style="margin-top:12px"></div>
+      </div>
+      <div class="panel">
+        <h3>🎉 Gift Koin ke Semua Pemain</h3>
+        <p class="muted" style="margin-bottom:10px">Koin akan ditambahkan ke setiap akun yang tercatat di database users.</p>
+        <input id="giftAllAmount" type="number" min="1" max="1000000" placeholder="Jumlah koin untuk setiap pemain">
+        <input id="giftAllNote" maxlength="120" placeholder="Catatan hadiah (contoh: Event spesial)">
+        <button class="btn-purple" onclick="sendGiftAll()" style="width:100%">🎁 KIRIM KE SEMUA PEMAIN</button>
+        <div id="giftAllResult" style="margin-top:12px"></div>
       </div>
       <div class="panel"><h3>📋 Riwayat Gift</h3><div id="giftHistory"></div></div>
     </div>
@@ -166,19 +230,29 @@ function adminLogout(){
 var adminInit=false;
 function initAdmin(){
   if(adminInit)return;adminInit=true;
-  loadOverview();loadPlayers();loadOnline();loadLogs();loadGiftHistory();loadBroadcastHistory();
+  loadOverview();loadPlayers();loadOnline();loadLogs();loadGiftHistory();loadBroadcastHistory();loadMaintenance();
   db.ref('users').on('value',function(){loadOverview();loadPlayers();});
   db.ref('online').on('value',loadOnline);
   db.ref('logs').limitToLast(200).on('value',loadLogs);
   db.ref('gifts').limitToLast(50).on('value',loadGiftHistory);
   db.ref('broadcasts').limitToLast(20).on('value',loadBroadcastHistory);
   db.ref('leaderboard').on('value',loadOverview);
+  db.ref('settings/maintenance').on('value',renderMaintenance);
 }
 function switchTab(name){
   document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('active',t.dataset.tab===name);});
   ['overview','players','online','logs','gift','broadcast'].forEach(function(t){
     var el=document.getElementById('tab-'+t);if(el)el.classList.toggle('hidden',t!==name);
   });
+}
+function escapeHTML(value){
+  return String(value==null?'':value).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function refreshDashboard(){
+  loadOverview();loadPlayers();loadOnline();loadLogs();loadGiftHistory();loadBroadcastHistory();loadMaintenance();
+  toast('↻ Data dashboard diperbarui');
 }
 function toast(msg){var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove();},2500);}
 
@@ -194,9 +268,17 @@ function loadOverview(){
     html+='<div class="statCard"><div class="num" style="color:#dc2626">'+banned+'</div><div class="lbl">Dibanned</div></div>';
     document.getElementById('statGrid').innerHTML=html;
   });
+  db.ref('logs').limitToLast(1000).once('value',function(snap){
+    var rows=snap.val()||{},counts={},today=new Date();
+    function dayKey(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+    for(var i=6;i>=0;i--){var d=new Date(today);d.setHours(0,0,0,0);d.setDate(today.getDate()-i);counts[dayKey(d)]={label:d.toLocaleDateString('id-ID',{day:'2-digit',month:'short'}),count:0};}
+    Object.keys(rows).forEach(function(k){var l=rows[k];if(!l||!l.time)return;var d=new Date(l.time),key=dayKey(d);if(counts[key])counts[key].count++;});
+    var vals=Object.keys(counts).map(function(k){return counts[k];}),max=Math.max(1,...vals.map(function(v){return v.count;}));
+    document.getElementById('activityChart').innerHTML=vals.map(function(v){var pct=Math.round(v.count/max*100);return '<div class="statCard"><b>'+v.label+'</b><div style="height:8px;background:#26364d;border-radius:8px;margin:10px 0;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:#38bdf8;border-radius:8px"></div></div><div class="num">'+v.count+'</div><div class="lbl">Aktivitas</div></div>';}).join('');
+  });
   db.ref('leaderboard').orderByChild('score').limitToLast(10).once('value',function(snap){
     var data=snap.val()||{},list=Object.keys(data).map(function(k){return data[k];}).sort(function(a,b){return b.score-a.score;}),html='';
-    list.forEach(function(p,i){html+='<div class="logRow"><span><b>'+['🥇','🥈','🥉','4.','5.','6.','7.','8.','9.','10.'][i]+' '+p.name+'</b></span><b style="color:#38bdf8">'+p.score+'</b></div>';});
+    list.forEach(function(p,i){html+='<div class="logRow"><span><b>'+['🥇','🥈','🥉','4.','5.','6.','7.','8.','9.','10.'][i]+' '+escapeHTML(p.name)+'</b></span><b style="color:#38bdf8">'+(Number(p.score)||0)+'</b></div>';});
     document.getElementById('topScore').innerHTML=html||'<p style="color:#64748b">Belum ada data</p>';
   });
 }
@@ -205,25 +287,36 @@ function loadOverview(){
 var allUsers={};
 function loadPlayers(){db.ref('users').once('value',function(snap){allUsers=snap.val()||{};renderPlayers();});}
 function renderPlayers(){
-  var html='';
-  Object.keys(allUsers).sort().forEach(function(n){
-    var u=allUsers[n],isBanned=u.banned===true;
+  var html='',query=(document.getElementById('playerSearch')?.value||'').trim().toLowerCase();
+  var names=Object.keys(allUsers).sort().filter(function(n){return n.toLowerCase().indexOf(query)!==-1;});
+  var count=document.getElementById('playerCount');
+  if(count)count.textContent=names.length+' dari '+Object.keys(allUsers).length+' pemain';
+  names.forEach(function(n){
+    var u=allUsers[n],isBanned=u.banned===true, safeName=escapeHTML(n);
     var banBadge=isBanned?'<span class="badge-ban">🚫 BANNED</span>':'';
-    var banInfo=isBanned?'<small style="color:#fca5a5">Alasan: '+(u.banReason||'-')+'</small>':'';
+    var banInfo=isBanned?'<small style="color:#fca5a5">Alasan: '+escapeHTML(u.banReason||'-')+'</small>':'';
     var banBtn=isBanned?'<button class="btn-green" onclick="unbanPlayer(\''+n+'\')">✅ Unban</button>':'<button class="btn-red" onclick="openBanModal(\''+n+'\')">🚫 Ban</button>';
     html+='<div class="playerRow '+(isBanned?'banned':'')+'">'+
-      '<div class="avatar">'+n.charAt(0).toUpperCase()+'</div>'+
-      '<div class="pInfo"><b>'+n+banBadge+'</b><small>🪙 '+(u.coins||0)+' | 🏆 '+(u.best||0)+' | Skin: '+(u.skin||'kuning')+'</small>'+banInfo+'</div>'+
+      '<div class="avatar">'+escapeHTML(n.charAt(0).toUpperCase())+'</div>'+
+      '<div class="pInfo"><b>'+safeName+banBadge+'</b><small>🪙 '+(Number(u.coins)||0)+' | 🏆 '+(Number(u.best)||0)+' | Skin: '+escapeHTML(u.skin||'kuning')+'</small>'+banInfo+'</div>'+
       '<div class="giftBox">'+
         '<input type="number" placeholder="Koin" min="1" id="gift_'+n+'">'+
         '<button class="btn-gold" onclick="quickGift(\''+n+'\')">🎁 Gift</button>'+
         banBtn+
+        '<button class="btn-gray" onclick="editPlayerCoins(\''+n+'\')">🪙 Atur Koin</button>'+
         '<button class="btn-gray" onclick="resetPlayer(\''+n+'\')">🗑️ Reset</button>'+
       '</div></div>';
   });
-  document.getElementById('playersList').innerHTML=html||'<p style="color:#64748b">Belum ada player terdaftar.</p>';
+  document.getElementById('playersList').innerHTML=html||'<div class="emptyState">'+(Object.keys(allUsers).length?'Pemain tidak ditemukan.':'Belum ada player terdaftar.')+'</div>';
 }
-function quickGift(name){var inp=document.getElementById('gift_'+name),amt=parseInt(inp.value)||0;if(amt<=0){alert('Masukkan jumlah koin!');return;}doGift(name,amt,'Quick gift dari admin');inp.value='';}
+function quickGift(name){var inp=document.getElementById('gift_'+name),amt=parseInt(inp.value)||0;if(!Number.isSafeInteger(amt)||amt<=0||amt>1000000){alert('Jumlah koin harus 1 sampai 1.000.000!');return;}doGift(name,amt,'Quick gift dari admin');inp.value='';}
+function editPlayerCoins(name){
+  var current=Number((allUsers[name]||{}).coins)||0,raw=prompt('Atur jumlah koin untuk '+name+'\nJumlah saat ini: '+current+'\nMasukkan jumlah koin baru:',String(current));
+  if(raw===null)return;var amount=Number(raw);
+  if(!Number.isSafeInteger(amount)||amount<0||amount>1000000000){alert('Masukkan angka bulat 0 sampai 1.000.000.000.');return;}
+  if(!confirm('Ubah koin '+name+' menjadi '+amount+'?'))return;
+  db.ref('users/'+name+'/coins').set(amount).then(function(){return db.ref('leaderboard/'+name+'/coins').set(amount);}).then(function(){logActivity('admin_coin_edit',name,'Koin diatur menjadi '+amount);toast('✅ Koin '+name+' diperbarui');loadPlayers();}).catch(function(e){alert('Gagal mengubah koin: '+e.message);});
+}
 function resetPlayer(name){if(!confirm('Reset data player '+name+'?'))return;db.ref('users/'+name).update({coins:0,best:0,skin:'kuning',ownedSkins:['kuning'],powers:{shield:0,magnet:0,double:0,slow:0,revive:1}});db.ref('leaderboard/'+name).update({score:0,coins:0});logActivity('admin_reset',name,'Reset data player');toast('✅ Player '+name+' direset');}
 
 // ===== BAN SYSTEM =====
@@ -261,7 +354,7 @@ function loadOnline(){
     Object.keys(data).forEach(function(k){var p=data[k];if(p&&typeof p.time==='number'&&(now-p.time)<120000)active.push(p);});
     active.sort(function(a,b){return a.name.localeCompare(b.name);});
     var oc=document.getElementById('onlineCount');if(oc)oc.textContent=active.length;
-    var html='';active.forEach(function(p){html+='<div class="playerRow online"><div class="avatar">'+p.name.charAt(0).toUpperCase()+'</div><div class="pInfo"><b>'+p.name+'</b><small>Online sejak '+new Date(p.time).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'</small></div></div>';});
+    var html='';active.forEach(function(p){html+='<div class="playerRow online"><div class="avatar">'+escapeHTML(String(p.name||'?').charAt(0).toUpperCase())+'</div><div class="pInfo"><b>'+escapeHTML(p.name||'Pemain')+'</b><small>Online sejak '+new Date(p.time).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'</small></div></div>';});
     document.getElementById('onlineList').innerHTML=html||'<p style="color:#64748b">Tidak ada player online</p>';
   });
 }
@@ -281,7 +374,7 @@ function loadLogs(){
     var html='';
     list.forEach(function(l){
       var cls=l.type==='buy'?'buy':l.type==='gift'?'gift':l.type==='login'?'login':l.type==='redeem'?'redeem':l.type==='ban'?'ban':l.type==='unban'?'unban':l.type==='broadcast'?'broadcast':'';
-      html+='<div class="logRow '+cls+'"><span><b>'+l.player+'</b> — '+l.detail+'</span><span class="time">'+new Date(l.time).toLocaleString('id-ID')+'</span></div>';
+      html+='<div class="logRow '+cls+'"><span><b>'+escapeHTML(l.player)+'</b> — '+escapeHTML(l.detail)+'</span><span class="time">'+new Date(l.time).toLocaleString('id-ID')+'</span></div>';
     });
     document.getElementById('logsList').innerHTML=html||'<p style="color:#64748b">Belum ada log</p>';
   });
@@ -304,8 +397,8 @@ function doGift(name,amt,note){
     var data=snap.val();
     if(!data){toast('❌ Player '+name+' tidak ditemukan!');document.getElementById('giftResult').innerHTML='<div style="background:#7f1d1d;padding:12px;border-radius:10px;color:#fca5a5">❌ Player <b>'+name+'</b> tidak ditemukan!</div>';return;}
     var newCoins=(data.coins||0)+amt;
-    db.ref('users/'+name).update({coins:newCoins});
-    db.ref('leaderboard/'+name).update({coins:newCoins});
+    db.ref('users/'+name).update({coins:newCoins}).catch(function(e){toast('❌ Gagal memperbarui koin: '+e.message);});
+    db.ref('leaderboard/'+name).update({coins:newCoins}).catch(function(e){toast('⚠️ Leaderboard gagal diperbarui');});
     db.ref('gifts').push({to:name,amount:amt,note:note,time:Date.now()});
     logActivity('gift',name,'Dapat '+amt+' koin ('+note+')');
     db.ref('notifications/'+name).push({type:'gift',amount:amt,note:note,time:Date.now(),read:false});
@@ -316,15 +409,54 @@ function doGift(name,amt,note){
 function loadGiftHistory(){
   db.ref('gifts').limitToLast(50).once('value',function(snap){
     var data=snap.val()||{},list=Object.keys(data).map(function(k){return data[k];}).sort(function(a,b){return b.time-a.time;}),html='';
-    list.forEach(function(g){html+='<div class="logRow gift"><span><b>'+g.to+'</b> — +'+g.amount+' koin <small style="color:#94a3b8">('+g.note+')</small></span><span class="time">'+new Date(g.time).toLocaleString('id-ID')+'</span></div>';});
+    list.forEach(function(g){html+='<div class="logRow gift"><span><b>'+escapeHTML(g.to)+'</b> — +'+(Number(g.amount)||0)+' koin <small style="color:#94a3b8">('+escapeHTML(g.note)+')</small></span><span class="time">'+new Date(g.time).toLocaleString('id-ID')+'</span></div>';});
     document.getElementById('giftHistory').innerHTML=html||'<p style="color:#64748b">Belum ada gift</p>';
   });
+}
+
+// ===== GIFT MASSAL =====
+function sendGiftAll(){
+  var amt=Number(document.getElementById('giftAllAmount').value),note=document.getElementById('giftAllNote').value.trim()||'Gift massal dari admin';
+  var names=Object.keys(allUsers||{});
+  if(!Number.isSafeInteger(amt)||amt<1||amt>1000000){alert('Jumlah koin harus 1 sampai 1.000.000 untuk setiap pemain.');return;}
+  if(!names.length){alert('Belum ada data pemain. Muat daftar pemain terlebih dahulu.');return;}
+  if(!confirm('Kirim '+amt+' koin ke '+names.length+' pemain? Total koin yang dibagikan: '+(amt*names.length)+'. Tindakan ini tidak bisa dibatalkan.'))return;
+  var btn=document.querySelector('#tab-gift .btn-purple');if(btn){btn.disabled=true;btn.textContent='⏳ Mengirim hadiah...';}
+  var success=0,failed=[];
+  Promise.all(names.map(function(name){
+    var ref=db.ref('users/'+name+'/coins');
+    return ref.transaction(function(old){return (Number(old)||0)+amt;},undefined,false).then(function(result){
+      if(!result.committed)throw new Error('Transaksi dibatalkan');
+      success++;var newCoins=Number(result.snapshot.val())||0;
+      return Promise.all([
+        db.ref('leaderboard/'+name+'/coins').set(newCoins),
+        db.ref('gifts').push({to:name,amount:amt,note:note,time:Date.now(),type:'mass'}),
+        db.ref('notifications/'+name).push({type:'gift',amount:amt,note:note,time:Date.now(),read:false}),
+        db.ref('logs').push({type:'gift',player:name,detail:'Gift massal +'+amt+' koin ('+note+')',time:Date.now()})
+      ]);
+    }).catch(function(e){failed.push(name+': '+e.message);});
+  })).then(function(){
+    var msg='Selesai. Berhasil: '+success+'/'+names.length+' pemain.'+(failed.length?' Gagal: '+failed.length+'. Periksa izin database dan coba cek akun yang gagal.':'');
+    document.getElementById('giftAllResult').innerHTML='<div style="background:'+(failed.length?'#78350f':'#14532d')+';padding:12px;border-radius:10px">'+escapeHTML(msg)+'</div>';
+    if(failed.length)console.warn('Gift massal gagal:',failed);
+    document.getElementById('giftAllAmount').value='';document.getElementById('giftAllNote').value='';
+    logActivity('gift','SEMUA PEMAIN','Gift massal '+amt+' koin; berhasil '+success+'/'+names.length);
+    loadGiftHistory();loadPlayers();toast('🎁 Gift massal selesai: '+success+' berhasil');
+  }).finally(function(){if(btn){btn.disabled=false;btn.textContent='🎁 KIRIM KE SEMUA PEMAIN';}});
+}
+
+// ===== PENGATURAN MAINTENANCE =====
+function loadMaintenance(){db.ref('settings/maintenance').once('value').then(function(s){renderMaintenance(s);}).catch(function(){renderMaintenance({val:function(){return false;}});});}
+function renderMaintenance(snap){var active=snap&&snap.val()===true,el=document.getElementById('maintenanceStatus');if(el)el.textContent=active?'🔴 Maintenance AKTIF':'🟢 Maintenance NONAKTIF';}
+function toggleMaintenance(){
+  db.ref('settings/maintenance').once('value').then(function(s){var next=s.val()!==true;if(!confirm((next?'Aktifkan':'Nonaktifkan')+' maintenance?'))return db.ref('settings/maintenance').set(next).then(function(){logActivity('maintenance','ADMIN',next?'Maintenance diaktifkan':'Maintenance dinonaktifkan');toast(next?'🔴 Maintenance diaktifkan':'🟢 Maintenance dimatikan');});}).catch(function(e){alert('Gagal mengubah pengaturan: '+e.message);});
 }
 
 // ===== BROADCAST =====
 function sendBroadcast(){
   var msg=document.getElementById('broadcastMsg').value.trim();
   if(!msg){alert('Tulis pesan broadcast dulu!');return;}
+  if(msg.length>500){alert('Pesan maksimal 500 karakter!');return;}
   db.ref('broadcasts').push({message:msg,time:Date.now()});
   logActivity('broadcast','ADMIN','Broadcast: '+msg);
   db.ref('notifications/_all').push({type:'broadcast',message:msg,time:Date.now()});
@@ -335,7 +467,7 @@ function sendBroadcast(){
 function loadBroadcastHistory(){
   db.ref('broadcasts').limitToLast(20).once('value',function(snap){
     var data=snap.val()||{},list=Object.keys(data).map(function(k){return data[k];}).sort(function(a,b){return b.time-a.time;}),html='';
-    list.forEach(function(b){html+='<div class="logRow broadcast"><span><b>📢</b> '+b.message+'</span><span class="time">'+new Date(b.time).toLocaleString('id-ID')+'</span></div>';});
+    list.forEach(function(b){html+='<div class="logRow broadcast"><span><b>📢</b> '+escapeHTML(b.message)+'</span><span class="time">'+new Date(b.time).toLocaleString('id-ID')+'</span></div>';});
     document.getElementById('broadcastHistory').innerHTML=html||'<p style="color:#64748b">Belum ada broadcast</p>';
   });
 }
